@@ -17,7 +17,7 @@ if defined HERMES_HOME (
     echo [정보] 기본 경로 사용: "%LOCALAPPDATA%\hermes"
 )
 
-set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler phase-validator checkpoint-recovery"
+set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler phase-validator checkpoint-recovery context-budget-manager"
 set "FAIL=0"
 
 rem --- 1. Hermes 설치 폴더 ---

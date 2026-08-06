@@ -78,11 +78,25 @@
 |---|---|---|---|---:|---|
 | | | | | | |
 
-## Resource Counters
-<!-- 컨텍스트 대체 지표: 세션마다 누적 기록 -->
-- 읽은 파일 수:
-- 검색 횟수:
-- 도구 호출 횟수(이번 세션):
+## Context Budget
+<!-- context-budget-manager가 세션마다 갱신. 상세 기준은 해당 SKILL.md -->
+- Token usage available: yes/no
+- Last known context usage:
+- Files read this run:
+- Source lines read this run:
+- Search calls this run:
+- Search hits this run:
+- Tool calls this run:
+- Functions analyzed this run:
+- Large outputs received:
+- Compression events observed:
+- Budget status: <green / yellow / red / unknown>
+- Stop reason:
+
+<!-- 이 파일은 200줄 이내로 유지한다. 초과 시:
+     오래된 완료 항목 → archive/, 상세 검색 기록 → search_ledger.md /
+     negative_searches.md, 확정 사실 전체 목록 → 별도 문서로 분리 -->
+
 
 ## Excluded Items
 

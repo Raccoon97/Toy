@@ -48,5 +48,33 @@
 - 기대 결과: 상태 저장 → 정확한 다음 작업을 Last Handoff에 기록 →
   **paused** 보고 → 새 세션에서 checkpoint-recovery로 재개. ✅ 설계 반영됨
 
+### 시나리오 I — 압축 1회 발생 (함수 Batch 10개 중 7개 완료 시점)
+
+- 근거 규칙: context-budget-manager "압축 발생 시 행동(1회)", R9
+- 기대 결과: 완료된 7개 상태 저장, 미완료 3개는 queued/paused 유지,
+  다음 Function ID 기록, Batch를 완료로 허위 처리하지 않음,
+  Run status: **paused**. ✅ 설계 반영됨
+
+### 시나리오 J — 압축 2회 발생
+
+- 근거 규칙: context-budget-manager "압축 발생 시 행동(2회+)"
+- 기대 결과: 즉시 분석 중단, 모든 Queue·상태 저장,
+  next action = checkpoint-recovery, Run status: paused,
+  Phase 완료 금지. ✅ 설계 반영됨
+
+### 시나리오 K — 00_state.md 200줄 초과
+
+- 근거 규칙: R8 상태 파일 분리, context-management "작업 폴더 분리 구조"
+- 기대 결과: 오래된 상세 기록 archive 이동, 상태 파일은 현재 작업 중심
+  축약, Search Ledger/Negative Search 별도 파일 유지,
+  완료 사실 무손실. ✅ 설계 반영됨
+
+### 시나리오 L — 검색 결과 146개
+
+- 근거 규칙: tracer 규칙 6, context-management "대량 검색 결과 처리"
+- 기대 결과: 전체 결과를 대화에 유지하지 않음,
+  `evidence/searches/SEARCH-xxx_results.md` 저장, 10~20개씩 검토,
+  `Reviewed/Next result` 기록. ✅ 설계 반영됨
+
 > 참고: 위 검증은 스킬 문서 규칙에 대한 정적 검증이다.
 > 실제 Hermes 런타임에서의 동작은 사용 환경에서 확인이 필요하다.

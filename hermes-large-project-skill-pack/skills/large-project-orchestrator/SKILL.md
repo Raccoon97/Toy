@@ -69,6 +69,32 @@ After each tool call:
 - 완료된 분석은 반복하지 않는다. 산출물 파일을 신뢰한다.
 - 읽은 파일 수와 검색 횟수를 `00_state.md`에 누적 기록한다.
 
+### R8. 대화 컨텍스트 최소화
+
+- 파일 전체 내용을 대화에 다시 출력하지 않는다.
+- 긴 코드 블록을 추론에 복사하지 않는다.
+- Tool 결과를 그대로 반복 요약하지 않는다.
+- 분석 완료 함수는 대화가 아니라 함수 분석 파일에 저장한다.
+- 이전 Batch 결과는 다음 Batch에서 대화로 다시 불러오지 않는다.
+  다음 Batch는 Queue와 최소 인덱스만 읽는다.
+- 검색 결과 원문은 `evidence/searches/`에 저장하고, 대화에는
+  식별자와 건수만 유지한다.
+- `00_state.md`는 200줄 이내로 유지한다. 초과 시 오래된 완료 항목은
+  archive로, 상세 검색 기록은 `search_ledger.md`/`negative_searches.md`로 분리.
+- 최종 보고 전까지 전체 문서를 합치지 않는다.
+- Mermaid 다이어그램은 Flow 완료 시 한 번만 생성한다.
+
+### R9. Context Budget과 압축 대응
+
+- 모든 작업 세션은 **context-budget-manager** 스킬의 지표·상한·판정을 따른다
+  (기본 상한: 파일 5 / 소스 800줄 / 검색 8회 / 도구 호출 20회 / 함수 10개 등).
+- 압축 1회 관측: 현재 Batch만 마무리하고 paused 종료.
+  압축 2회 이상: 즉시 저장·중단, 다음 작업 = checkpoint-recovery.
+- 압축 이후에는 대화 기억과 파일이 불일치하면 **파일이 이긴다**.
+
+Persistent checkpoint files are the source of truth.
+Conversation memory is never the source of truth after compression.
+
 ## 작업 시작 절차 (매번 동일)
 
 1. `00_state.md` 확인 (없으면 Phase 0부터)

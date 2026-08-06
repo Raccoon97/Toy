@@ -4,7 +4,7 @@ chcp 65001 >nul
 
 rem ============================================================
 rem  Hermes Large Project Skill Pack - uninstall.bat
-rem  이 저장소가 설치한 7개 스킬만 제거. 다른 스킬/설정은 유지.
+rem  이 저장소가 설치한 8개 스킬만 제거. 다른 스킬/설정은 유지.
 rem  사용법: uninstall.bat [/Y | /quiet]
 rem ============================================================
 
@@ -14,13 +14,13 @@ if defined HERMES_HOME (
     set "SKILLS_DIR=%LOCALAPPDATA%\hermes\skills"
 )
 
-set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler phase-validator checkpoint-recovery"
+set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler phase-validator checkpoint-recovery context-budget-manager"
 set "QUIET=0"
 if /I "%~1"=="/Y" set "QUIET=1"
 if /I "%~1"=="/quiet" set "QUIET=1"
 
 echo [제거] 대상 폴더: "%SKILLS_DIR%"
-echo [제거] 다음 7개 스킬만 삭제합니다. 다른 스킬과 Hermes 설정은 유지됩니다.
+echo [제거] 다음 8개 스킬만 삭제합니다. 다른 스킬과 Hermes 설정은 유지됩니다.
 for %%S in (%SKILL_LIST%) do echo         - %%S
 
 if "%QUIET%"=="0" (

@@ -24,7 +24,7 @@ v1을 실제 대규모 분석에 사용하며 발생한 문제를 해결했습�
 | 컨텍스트 압축 후 경로·줄번호·식별자 소실 | 상태 파일 v2 구조에 원문 그대로 강제 기록 + Search Ledger/Negative Searches |
 | 완료 판정이 모델 감에 의존 | **phase-validator**가 Manifest 기준으로 기계적 판정 (5개 상태) |
 
-## 포함 스킬 (7종)
+## 포함 스킬 (8종)
 
 | 스킬 | 역할 |
 |------|------|
@@ -33,8 +33,9 @@ v1을 실제 대규모 분석에 사용하며 발생한 문제를 해결했습�
 | `communication-discovery` | 5 Stage 연결 탐색 (후보→역검증→미매칭→대기열→검증) |
 | `communication-tracer` | FLOW-ID 하나를 7 Stage로 추적 + Mermaid |
 | `architecture-report-assembler` | 검증된 체크포인트만 병합해 최종 문서 생성 |
-| `phase-validator` **(신규)** | Stage/Phase 완료 조건 기계 판정, 미통과 시 이동 차단 |
-| `checkpoint-recovery` **(신규)** | 중단·빈 응답 후 재개 지점 판정 (분석은 시작 안 함) |
+| `phase-validator` | Stage/Phase 완료 조건 기계 판정, 미통과 시 이동 차단 |
+| `checkpoint-recovery` | 중단·빈 응답 후 재개 지점 판정, 압축 후 파일 기준 복구 |
+| `context-budget-manager` **(v2.1 신규)** | 세션 컨텍스트 예산 추적, 압축 전 조기 Paused 판정 |
 
 ## 설치
 
@@ -63,6 +64,7 @@ xcopy /E /I /Y "skills\communication-tracer" "%LOCALAPPDATA%\hermes\skills\commu
 xcopy /E /I /Y "skills\architecture-report-assembler" "%LOCALAPPDATA%\hermes\skills\architecture-report-assembler"
 xcopy /E /I /Y "skills\phase-validator" "%LOCALAPPDATA%\hermes\skills\phase-validator"
 xcopy /E /I /Y "skills\checkpoint-recovery" "%LOCALAPPDATA%\hermes\skills\checkpoint-recovery"
+xcopy /E /I /Y "skills\context-budget-manager" "%LOCALAPPDATA%\hermes\skills\context-budget-manager"
 ```
 
 ### 설치 위치 규칙
@@ -76,7 +78,7 @@ xcopy /E /I /Y "skills\checkpoint-recovery" "%LOCALAPPDATA%\hermes\skills\checkp
 
 ```cmd
 scripts\update.bat      :: 스킬만 갱신 (체크포인트·분석 파일 보존)
-scripts\uninstall.bat   :: 이 팩의 7개 스킬만 제거 (/Y 로 무확인)
+scripts\uninstall.bat   :: 이 팩의 8개 스킬만 제거 (/Y 로 무확인)
 scripts\verify.bat      :: 설치 상태 진단
 ```
 

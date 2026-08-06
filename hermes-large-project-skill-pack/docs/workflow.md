@@ -76,3 +76,19 @@ candidate_connections.md의 후보를 양쪽 프로젝트에서 역검색하고,
 
 **중간 파일 하나 생성 ≠ 완료.** Todo가 남았으면 완료 보고 금지.
 중단 시 상태는 Complete가 아니라 Paused/Blocked/Failed 중 하나다.
+
+## 권장 운용 리듬 (압축 예방)
+
+압축이 자주 발생하는 환경에서는 **한 세션당 함수 5~10개만 분석하고
+Paused로 종료**하는 리듬을 기본으로 한다.
+
+```
+checkpoint-recovery 스킬을 사용해 상태를 복구해.
+이번 세션에서는 현재 Function Queue에서 queued 상태인 함수 5개만 분석해.
+5개 분석 후 Coverage와 00_state.md를 갱신하고 Paused로 종료해.
+다음 파일이나 다음 Batch는 시작하지 마.
+새 스킬 생성과 Self-improvement는 금지해.
+```
+
+세션 Budget 상한과 압축 감지 시 행동은
+[context-management.md](context-management.md) 참고.

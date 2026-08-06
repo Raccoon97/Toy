@@ -54,3 +54,27 @@ description: 새 세션 또는 빈 응답·중단 이후, 상태 파일과 실�
 
 동시에 `00_state.md`의 Last Handoff 섹션과 `task_queue.md`의 상태를
 실제 산출물 기준으로 정정한다.
+
+## 최소 재개 Context (R8/R9 연계)
+
+- **Files to read first는 최대 4개**로 제한해 생성한다.
+  기본: `00_state.md`, `task_queue.md`, 현재 파일의 function_queue,
+  현재 Flow/Batch 문서.
+- 다음은 매 세션 전부 읽지 않는다: 모든 프로젝트 인덱스, 모든 Flow 문서,
+  전체 Search Ledger, 전체 Evidence, 최종 보고서 초안.
+  필요할 때만 해당 항목 하나를 추가로 연다.
+
+## 압축 후 복구 검증
+
+Compression Event 이후에는 다음 다섯 가지를 대조한다.
+
+1. 모델이 기억하는 현재 Task
+2. `00_state.md`의 Active Task
+3. `task_queue.md`의 in-progress Task
+4. function_queue의 다음 Function ID
+5. 실제 생성된 산출물
+
+불일치가 있으면 **대화 기억을 버리고 파일 상태를 기준으로** 복구한다.
+
+Persistent checkpoint files are the source of truth.
+Conversation memory is never the source of truth after compression.

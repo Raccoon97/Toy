@@ -16,7 +16,7 @@ v2 체크포인트는 세 파일이 축이다. 전부 분석 작업 폴더에 �
 | Artifacts | 파일 실재 여부와 검증 상태 |
 | Confirmed Facts / Candidates / Open Questions | 압축돼도 사라지면 안 되는 지식 |
 | Negative Searches / Search Ledger | 반복 검색 차단 |
-| Resource Counters | 컨텍스트 대체 지표 (읽은 파일·검색 횟수) |
+| Context Budget | 컨텍스트 대체 지표 8종 + budget status (context-budget-manager가 갱신) |
 | Errors and Interruptions | 끊긴 지점의 증거 |
 | Last Handoff | 다음 세션이 읽을 최소 정보 |
 

@@ -33,6 +33,11 @@ description: 프로젝트 하나를 structure/symbols/interfaces 세 Stage로 �
    단위마다 산출물에 append 후 상태 갱신.
 5. 이미 색인된 모듈은 건너뛴다 (재분석 금지, R7).
 6. 서술부는 한국어로 작성한다 (R5).
+7. **함수 인벤토리 2단계 (R9)**: 함수가 많은 파일(예: 수십~수백 개)은
+   1단계에서 함수명·시작줄·종료줄·signature·제외 여부**만** 수집해
+   `function_queue/` 아래에 저장한다 (`templates/function_queue.template.md`).
+   **인벤토리 단계에서 함수 본문을 컨텍스트에 넣지 않는다.**
+   상세 분석은 Queue 기준 한 세션 5~10개씩 별도 Batch로 진행한다.
 
 ## Stage 완료 조건 (각 Stage 공통)
 

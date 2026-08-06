@@ -37,6 +37,13 @@ description: FLOW-ID 하나를 7개 내부 Stage로 나눠 end-to-end 추적한�
 3. 긴 코드 복사 금지 — 발췌는 3줄 이내 (컨텍스트 관리).
 4. **모든 Stage(3.x.1~3.x.7)가 끝나기 전에 Flow를 complete 처리하지 않는다.**
 5. 서술부는 한국어로 작성한다 (R5).
+6. **검색 결과 파일 저장 (R8)**: 결과가 많은 검색은 원문 목록을
+   `evidence/searches/SEARCH-xxx_results.md`에 저장하고, 대화에는
+   건수와 파일 경로만 유지한다. 10~20개 단위로 분할 검토하며
+   `Total hits / Reviewed / Remaining / Next result`를 기록한다.
+   다음 세션은 미검토 결과 번호부터 재개한다.
+7. **함수 상세 분석은 세션당 5~10개 (R9)**: function_queue의 queued
+   항목에서 Batch를 꺼내 분석하고, Batch 종료 시 Coverage를 갱신한다.
 
 ## Flow 완료 조건 (전부 충족)
 
