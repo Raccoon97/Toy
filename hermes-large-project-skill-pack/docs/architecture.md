@@ -1,59 +1,65 @@
-# Architecture — 스킬 구조와 Context 관리 원리
+# Architecture — v2 스킬 구조와 Context 관리 원리
 
 ## 왜 이런 구조인가
 
-수백만 줄 프로젝트를 한 세션에서 분석하면 반드시 다음이 발생한다.
+수백만 줄 프로젝트를 64K급 컨텍스트로 분석하면 반드시 발생하는 문제:
 
-1. **Context Overflow** — 모델이 읽은 코드가 컨텍스트 한도를 넘는다.
-2. **Context Compression** — 대화가 압축되며 초반 분석 내용이 소실·왜곡된다.
-3. **재분석 루프** — 소실된 내용을 다시 분석하며 같은 파일을 반복해 읽는다.
+1. **Context Overflow** — 읽은 코드가 컨텍스트 한도를 넘는다
+2. **Context Compression** — 초반 분석 내용(경로·줄번호·식별자)이 소실된다
+3. **거짓 완료** — 중간 파일 하나를 만들고 작업이 끝났다고 판단한다
+4. **빈 응답 중단** — 도구 호출 뒤 응답이 비어 작업이 멈춘다
+5. **Self-improvement 이탈** — 분석 중 스킬을 만들며 흐름이 끊긴다
 
-이 팩의 해법은 하나다: **상태를 대화가 아니라 파일에 둔다.**
+v2의 해법: **상태를 파일에 두고(R1), 작업을 Stage로 쪼개고(R6),
+완료를 산출물 검증으로만 판정하고(phase-validator),
+중단 흔적을 파일에 남겨 복구한다(checkpoint-recovery).**
 
-```
-대화(휘발) ──X──> 다음 세션
-파일(00_state.md + 산출물) ──O──> 다음 세션
-```
-
-## 스킬 파이프라인
+## 스킬 파이프라인 (7종)
 
 ```mermaid
 flowchart TD
     O[large-project-orchestrator] --> I[project-indexer]
     I --> D[communication-discovery]
-    D --> T[communication-tracer<br/>FLOW 1개씩 반복]
+    D --> T[communication-tracer<br/>FLOW 1개씩]
     T --> T
-    T --> V[Cross Validation]
-    V --> A[architecture-report-assembler]
-    O -. 모든 단계에서 .-> S[(00_state.md)]
+    T --> A[architecture-report-assembler]
+    O -. 모든 Stage 판정 .-> V[phase-validator]
+    O -. 중단·재개 .-> R[checkpoint-recovery]
+    O -. 상태 기록 .-> S[(00_state.md<br/>task_queue.md<br/>phase_manifest.md)]
 ```
 
-| 스킬 | 컨텍스트 전략 |
-|------|---------------|
-| orchestrator | 상태 파일 관리, 단계 게이트, 재분석 차단 |
-| project-indexer | 선언부만 훑는 얕은 스캔 → 색인 파일 |
-| communication-discovery | 색인 기반 검색 + 역검색, 원본은 근거 확인만 |
-| communication-tracer | FLOW 1개 = 세션 1작업. 읽는 범위를 흐름 경로로 한정 |
-| report-assembler | 원본 재분석 금지, 산출물 병합만 |
+| 스킬 | 역할 | v2 변경 |
+|------|------|---------|
+| large-project-orchestrator | 단계·상태·Todo 관리, 공통 규칙 R1~R7 | Stage 세분화, 완료 판정 강화, Self-improvement 차단 |
+| project-indexer | 색인 생성 | 프로젝트당 3 Stage, 산출물 1개씩 |
+| communication-discovery | 연결 탐색 | 5 Stage 분리, 추정→confirmed 금지 |
+| communication-tracer | Flow 추적 | Flow 내부 7 Stage, 미확인은 점선 |
+| architecture-report-assembler | 최종 병합 | 검증된 Flow만 확정 섹션에 |
+| phase-validator (신규) | 완료 조건 기계 판정 | 5개 상태, 미통과 시 Phase 이동 차단 |
+| checkpoint-recovery (신규) | 중단 후 재개 지점 판정 | in-progress 흔적 기반 복구 |
 
-## Context Overflow 방지 장치
+## 완료 판정 체계
 
-1. **단계 분할** — 색인 → 탐색 → 흐름 1개 → 병합. 각 단계 산출물은 다음 단계의
-   압축된 입력이 된다 (원본 코드 대신 색인을 읽음).
-2. **FLOW 단위 작업** — 흐름 하나가 끝날 때마다 체크포인트. 컨텍스트가 오염돼도
-   손실은 진행 중이던 흐름 하나로 한정된다.
-3. **Search Ledger** — "검색했지만 없었다"를 기록해 무의미한 반복 검색을 차단한다.
-   대규모 분석에서 가장 큰 낭비가 이 반복 검색이다.
-4. **제외 경로** — 빌드 산출물·서드파티를 검색 대상에서 제거해 노이즈를 줄인다.
-5. **압축 전 저장** — 대화가 길어지면 압축을 기다리지 말고 먼저 저장한다.
+```
+Task 완료   = 산출물 존재 + 내용 확인 + task_queue complete
+Stage 완료  = phase-validator 판정 complete
+Phase 완료  = Manifest의 모든 Stage complete + 산출물 전부 검증
+```
+
+어느 단계에서도 "파일 하나 생성"이 완료로 승격되지 않는다.
 
 ## Checkpoint / Resume 수명주기
 
 ```
-세션 1: 00_state 생성 → Index A → 저장 → Index B → 저장
-세션 2: 00_state 읽기 → Discovery → trace_queue 생성 → 저장
-세션 3: 00_state 읽기 → FLOW-001 → flow_FLOW-001.md → 저장
-세션 N: 00_state 읽기 → 남은 FLOW 소진 → Cross Validation → 최종 병합
+세션 1: Phase 0 (상태·큐·매니페스트 생성) → 저장
+세션 2: Stage 1.1 (프로젝트A structure) → 검증 → 저장
+  ...
+세션 k: Stage 2.1 후보 수집 → 저장     ← 여기서 끊겨도
+세션 k+1: checkpoint-recovery → Stage 2.2부터 정확히 재개
+  ...
+세션 N: Phase 4 Cross Validation → Phase 5 병합 → 완료
 ```
 
-어느 세션이 끊겨도 잃는 것은 저장하지 않은 진행분뿐이다.
+자세한 파일 설계는 [checkpoint-design.md](checkpoint-design.md),
+복구 절차는 [recovery.md](recovery.md),
+컨텍스트 기준은 [context-management.md](context-management.md) 참고.

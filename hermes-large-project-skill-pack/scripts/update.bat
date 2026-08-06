@@ -17,7 +17,7 @@ if defined HERMES_HOME (
 set "SCRIPT_DIR=%~dp0"
 set "SRC_DIR=%SCRIPT_DIR%..\skills"
 set "BACKUP_DIR=%SKILLS_DIR%\_backup_%RANDOM%%RANDOM%"
-set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler"
+set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler phase-validator checkpoint-recovery"
 
 echo [업데이트] 대상 폴더: "%SKILLS_DIR%"
 

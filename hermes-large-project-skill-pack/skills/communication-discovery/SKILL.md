@@ -1,51 +1,56 @@
 ---
 name: communication-discovery
-description: 두 프로젝트의 색인을 바탕으로 프로젝트 간 통신 연결 지점(송신부/수신부)을 찾고 역검색으로 확정한다. large-project-orchestrator의 2단계에서 사용.
+description: 프로젝트 간 통신 연결 지점을 5개 Stage(후보→역검증→미매칭→대기열→검증)로 나눠 찾는다. Stage 하나 = 산출물 하나. Phase 2에서 사용.
 ---
 
-# Communication Discovery
+# Communication Discovery (v2)
 
-두 프로젝트를 **모두** 검색하여 통신 연결 지점을 찾는다.
-project-indexer의 산출물(`interfaces.md`, `symbols.md`)을 출발점으로 쓴다.
+공통 규칙은 `large-project-orchestrator` SKILL.md의 R1~R7을 따른다.
 
-## 탐색 대상
+## v2 변경점 (핵심)
 
-- 송신부 / 수신부 쌍
-- Intent action, Service, Binder, AIDL
-- JNI (네이티브 ↔ Java 경계)
-- Callback / Listener
-- Message ID, Command ID, Protocol
-- Shared library (양쪽에서 로드하는 .so/.dll)
-- Socket (포트, 주소, 프로토콜)
-- Shared memory
-- 파일 또는 설정 기반 공유 (공유 파일 경로, 설정 키)
+Phase 2를 한 번에 수행하지 않는다. **아래 5개 Stage를 각각 독립 Task로**
+수행하며, Stage 하나가 끝날 때마다 검증·상태 저장을 한다.
+`candidate_connections.md` 하나를 만들었다고 Phase 2가 끝난 것이 아니다.
 
-## 핵심 규칙: 역검색
+## Stage 2.1 — Candidate Discovery
 
-**한 프로젝트에서 발견한 식별자는 반드시 다른 프로젝트에서 역검색한다.**
+- 산출물: `candidate_connections.md`
+- 연결 **후보만** 수집한다. 확정하지 않는다. 상세 Flow 추적 금지.
+- 탐색 대상: Intent action, Service, Binder/AIDL, JNI, Callback/Listener,
+  Message/Command ID, Shared library, Socket, Shared memory, 파일/설정 공유
 
-- 예: 프로젝트 A에서 `ACTION_DEVICE_SYNC` 발견 → 프로젝트 B 전체에서
-  같은 문자열/상수를 검색. 수신부가 확인되면 confirmed, 없으면 unmatched.
-- 역검색 결과가 없어도 Search Ledger(`00_state.md`)에 "검색함, 결과 없음"을 기록한다.
+## Stage 2.2 — Bidirectional Verification
 
-## 산출물
+- 산출물: `confirmed_connections.md`
+- 프로젝트 A → B 역검색, 프로젝트 B → A 역검색을 모두 수행한다.
+- 동일 식별자·signature·action·Message ID가 **양쪽 근거로** 확인된 연결만 확정.
+- **금지**: Hypothesized(추정) 항목을 confirmed 문서에 넣는 것.
+  Java 측을 확인하지 않은 Native callback은 candidate로 유지한다.
+  양쪽 signature가 다르면 확정하지 않는다.
+- 문서 내 프로젝트 이름 오타와 Source/Target 방향을 기록 시점에 검증한다.
 
-| 파일 | 내용 |
-|------|------|
-| `candidate_connections.md` | 한쪽에서만 확인된 후보 연결 |
-| `confirmed_connections.md` | 양쪽 모두 확인된 연결 (송신·수신 근거 포함) |
-| `unmatched_endpoints.md` | 역검색 결과가 없는 endpoint (사각지대 목록) |
-| `trace_queue.md` | 확정 연결을 FLOW-ID로 부여한 추적 대기열 (템플릿: `templates/trace_queue.template.md`) |
+## Stage 2.3 — Unmatched Endpoint Analysis
 
-각 항목에는 프로젝트명, 상대 경로, 줄 번호, 식별자(action/ID/함수명)를 기록한다.
+- 산출물: `unmatched_endpoints.md`
+- 분류: 송신부만 존재 / 수신부만 존재 / 외부·생성 코드 / 제외 범위 /
+  Variant 전용 / 미확인
+- 역검색 결과가 없어도 Negative Searches에 기록한다 (R7).
 
-## FLOW-ID 부여
+## Stage 2.4 — Trace Queue Generation
 
-- confirmed 연결마다 `FLOW-001`, `FLOW-002`… 순번을 부여해 `trace_queue.md`에 넣는다.
-- 우선순위: 사용자 지정 기능 > 실행 빈도 높은 경로 > 나머지.
-- **이 단계에서는 흐름 내부를 분석하지 않는다.** 추적은 communication-tracer가 한다.
+- 산출물: `trace_queue.md`
+- 하나의 논리 기능 = 하나의 FLOW-ID. 중복 Flow는 병합한다.
+- 우선순위와 분석 범위를 명시한다. 흐름 내부 분석은 하지 않는다.
 
-## 완료 조건
+## Stage 2.5 — Phase Validation
 
-- 4개 산출물 파일 존재, `trace_queue.md`에 FLOW-ID 목록 존재
-- `00_state.md` 갱신 (완료 목록 + Search Ledger + 다음 작업 = 첫 FLOW-ID)
+- phase-validator 스킬로 수행:
+  4개 산출물 존재·비어있지 않음·필수 표/섹션·중복 ID·
+  confirmed/candidate 충돌 확인
+- `00_state.md` 갱신 + 다음 FLOW-ID 지정
+
+## Phase 2 완료 조건
+
+Stage 2.1~2.5가 **모두** complete이고 검증을 통과했을 때만 완료다.
+서술부는 한국어로 작성한다 (R5).

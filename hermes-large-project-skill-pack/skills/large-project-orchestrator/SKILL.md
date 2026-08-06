@@ -1,71 +1,153 @@
 ---
 name: large-project-orchestrator
-description: 수백만 줄 규모 멀티 프로젝트 분석의 전체 단계·체크포인트·재개를 관리하는 오케스트레이터. 대규모 프로젝트 분석, 프로젝트 간 통신 분석, 아키텍처 문서 생성 요청 시 가장 먼저 사용한다.
+description: 대규모 멀티 프로젝트 분석을 Phase/Stage 단위로 관리하는 v2 오케스트레이터. 작은 작업 단위 실행, 산출물 검증 기반 완료 판정, 중단·재개, Self-improvement 차단을 담당한다. 대규모 프로젝트 분석 요청 시 가장 먼저 사용한다.
 ---
 
-# Large Project Orchestrator
+# Large Project Orchestrator (v2)
 
-수백만 줄 규모 프로젝트를 분석할 때 전체 작업 순서를 관리하고,
-컨텍스트 오버플로 없이 세션을 넘어 작업을 이어가게 하는 최상위 스킬이다.
+전체 분석을 직접 수행하지 않는다. 작업을 작은 Stage로 나누고,
+**정확한 다음 Task 하나**를 선택해 수행시키고, 산출물을 검증하고,
+상태를 파일에 기록하는 것이 이 스킬의 전부다.
 
-## 절대 규칙 (Context 관리)
+## 공통 규칙 (이 팩의 모든 스킬에 적용)
 
-1. **대화 기억을 상태 저장소로 쓰지 않는다.** 유일한 상태 저장소는
-   분석 폴더의 `00_state.md` 파일이다.
-2. **매 작업 시작 시 `00_state.md`를 가장 먼저 읽는다.**
-   파일이 없으면 `templates/00_state.template.md` 형식으로 새로 만든다.
-3. **컨텍스트 압축이 예상되거나 큰 작업을 끝냈으면 즉시 상태를 파일에 저장한다.**
-4. **완료된 작업은 다시 수행하지 않는다.** `00_state.md`의 "완료된 작업"에
-   있는 항목은 산출물 파일을 신뢰하고 건너뛴다.
-5. **검색 결과가 없었던 식별자도 Search Ledger에 기록한다.**
-   같은 검색을 반복하는 것이 컨텍스트 낭비의 주범이다.
-6. **절대로 프로젝트 전체와 모든 플로우를 한 세션에서 한꺼번에 분석하지 않는다.**
+다른 스킬은 이 절을 반복 서술하지 않고 참조한다.
 
-## 작업 순서
+### R1. 상태는 파일이 유일한 진실
 
-항상 아래 순서를 따르고, 각 단계 완료 시 `00_state.md`를 갱신한다.
+- 대화 기억을 상태 저장소로 쓰지 않는다. `00_state.md`, `task_queue.md`,
+  `phase_manifest.md`가 유일한 진실이다.
+- 매 작업 시작 시 `00_state.md`를 가장 먼저 읽는다.
+
+### R2. Self-improvement 금지
+
+Do not create or modify skills during an active analysis run.
+Do not perform self-improvement.
+Use only the installed and explicitly requested skills.
+
+분석 실행 중 다음을 금지한다: 새로운 스킬 생성, 기존 스킬 수정,
+Self-improvement 실행, 분석과 무관한 파일·템플릿 생성,
+사용자가 요청하지 않은 설정 변경.
+
+### R3. Tool 호출 후 연속 수행
+
+A successful write_file call does not mean the task or phase is complete.
+After each tool call:
+1. verify the tool result;
+2. update the task state;
+3. inspect the remaining task queue;
+4. continue to the next required task when context permits;
+5. only emit a completion response when the active Stage completion rule is satisfied.
+
+권장 실행 순서: Task를 `in-progress`로 기록 → 파일 생성 → 파일 존재·내용 확인
+→ Task를 `complete`로 변경 → 다음 Task 결정. 도구 호출 직후 빈 응답이
+발생할 수 있으므로 **작업 전후 상태를 반드시 파일에 기록**한다.
+
+### R4. 읽기 전용 원칙
+
+- 원본 프로젝트 소스는 읽기 전용이다. 절대 수정하지 않는다.
+- 모든 산출물은 지정된 분석 작업 폴더 안에만 생성한다.
+
+### R5. 산출물 언어
+
+- **코드(발췌·식별자·명령)를 제외한 모든 산출물과 보고는 한국어로 작성한다.**
+  상태 파일, 검증 문서, 플로우 문서, 최종 보고서의 서술부가 모두 해당된다.
+  파일 경로·심볼명·Mermaid 문법 등 코드 성격의 내용은 원문을 유지한다.
+
+### R6. 작업 단위 제한
+
+한 작업 단위는 다음 중 **하나만** 포함한다.
+
+- 디렉터리 하나 색인 / 파일 최대 5개 분석 / 검색 키워드 최대 3개
+- 통신 식별자 하나 역검색 / FLOW-ID 하나 분석 / 산출물 하나 검증
+
+검색 결과가 30개를 초과하면 범위를 세분화해 다시 검색한다.
+
+### R7. 기록 규율
+
+- 검색 결과가 없었던 식별자도 Negative Searches에 기록한다.
+- 완료된 분석은 반복하지 않는다. 산출물 파일을 신뢰한다.
+- 읽은 파일 수와 검색 횟수를 `00_state.md`에 누적 기록한다.
+
+## 작업 시작 절차 (매번 동일)
+
+1. `00_state.md` 확인 (없으면 Phase 0부터)
+2. 현재 Phase 및 Stage 확인
+3. 필수 산출물 존재 여부 확인
+4. 미완료 Task 확인 (`task_queue.md`의 `in-progress`/`queued`)
+5. 정확한 **다음 Task 하나** 선택
+6. 관련 스킬 로드
+7. 해당 Task 수행
+8. 결과 검증 (phase-validator)
+9. 체크포인트 저장
+10. 다음 Task 판단 (컨텍스트 여유 시 계속, 아니면 paused)
+
+## 완료 판단 (전부 만족해야 완료)
+
+- 현재 Stage의 필수 산출물이 존재한다
+- 파일 내용이 비어 있지 않다
+- 필수 섹션이 존재한다
+- `task_queue.md`에서 해당 Task가 `complete`다
+- 실패·미확인 사항이 기록되었다
+- `00_state.md`가 갱신되었다
+- 다음 Task 또는 다음 Stage가 기록되었다
+
+**중간 파일 하나를 생성했다고 Stage나 Phase를 완료 처리하지 않는다.**
+
+## Todo 규칙
+
+- Todo가 남아 있으면 완료 응답을 생성하지 않는다. 다음 Todo를 수행한다.
+- 컨텍스트가 임계치에 가까우면 남은 Todo를 실행하지 말고 체크포인트를
+  저장한 뒤 **paused** 상태로 기록한다. 절대 "완료"라고 표현하지 않는다.
+
+## Phase / Stage 구조
+
+| Phase | Stage | 산출물 |
+|-------|-------|--------|
+| 0 Initialization | 0.1 경로 검증 / 0.2 규칙 등록 / 0.3 작업 폴더 초기화 | `00_state.md`, `task_queue.md`, `phase_manifest.md` |
+| 1 Project Index | 1.1~1.3 프로젝트 A structure/symbols/interfaces, 1.4~1.6 프로젝트 B 동일, 1.7 Index Validation | 프로젝트별 색인 3종 |
+| 2 Communication Discovery | 2.1 Candidate / 2.2 Bidirectional Verification / 2.3 Unmatched / 2.4 Trace Queue / 2.5 Validation | `candidate/confirmed/unmatched/trace_queue` |
+| 3 Communication Trace | FLOW-ID당 3.x.1~3.x.7 | `flow_<FLOW-ID>.md` |
+| 4 Cross Validation | ID 충돌·방향 오류·중복 Flow·미사용 endpoint 점검 | 검증 문서 |
+| 5 Final Assembly | 체크포인트 병합 | 최종 보고서 |
+
+각 Phase의 기계적 완료 조건은 `phase_manifest.md`가 정의하며,
+판정은 반드시 **phase-validator** 스킬로 수행한다.
+`incomplete`/`blocked`/`invalid` 상태에서는 다음 Phase로 이동하지 않는다.
+
+## 컨텍스트 관리 기준
+
+- 컨텍스트 사용 50% 이상: 새 대형 작업(새 Phase, 새 FLOW) 시작 금지
+- 컨텍스트 사용 65% 이상: 체크포인트 저장 후 paused
+- 비율을 직접 읽을 수 없으면 대체 지표 사용: 도구 호출 횟수, 읽은 파일 수,
+  생성한 중간 요약 수, 현재 Flow 단계 수, 모델이 반복 요약을 시작했는지
+- 세부 규칙: `docs/context-management.md`
+
+## 사용자 보고 상태 (4종만 사용)
+
+| 상태 | 의미 |
+|------|------|
+| Complete | 현재 Stage의 완료 조건 전부 충족 |
+| Paused | 컨텍스트/작업량 사유로 체크포인트 저장 후 정상 중단 |
+| Blocked | 외부 파일·제외 범위·권한·도구 오류로 진행 불가 |
+| Failed | 도구 실행 또는 파일 생성 실패 |
+
+금지 표현: 일부 파일만 만들고 "작업 완료", Todo가 남았는데 "완료",
+검증하지 않고 "정상 생성", 중단 상태를 완료처럼 표현.
+
+보고 형식 (한국어):
 
 ```
-1. Project Index            → project-indexer 스킬
-2. Communication Discovery  → communication-discovery 스킬
-3. Flow 하나 분석            → communication-tracer 스킬 (FLOW-ID 1개만)
-4. Checkpoint 저장
-5. 다음 Flow 분석 → Checkpoint 저장 (모든 FLOW-ID 소진까지 반복)
-6. Cross Validation         → 미매칭 endpoint 재검색, 모순 확인
-7. 최종 문서 병합            → architecture-report-assembler 스킬
+## Run Status
+- Status: Paused
+- Completed task:
+- Created artifact:
+- Remaining tasks:
+- Exact resume point:
+- Files to read first:
 ```
 
-## 00_state.md 필수 항목
+## 중단·재개
 
-최소한 다음 섹션을 유지한다 (템플릿: `templates/00_state.template.md`).
-
-- 목표 / 대상 프로젝트 / 현재 단계
-- 완료된 작업 / 진행 중 작업 / 다음 작업
-- 생성된 산출물 (파일 경로 목록)
-- 확정 사실 / 미확인 사항
-- Search Ledger: 검색한 키워드, 검색한 파일과 범위, **결과 없음도 기록**
-- 제외 경로 (빌드 산출물, 서드파티 등)
-- 다음 세션에서 읽을 파일
-
-## 체크포인트 시점
-
-다음 시점에는 반드시 `00_state.md`와 관련 산출물을 저장한다.
-
-- 하나의 FLOW-ID 분석 완료 직후
-- 인덱스/디스커버리 등 단계 완료 직후
-- 대화가 길어져 컨텍스트 압축이 예상될 때
-- 사용자가 세션을 끝내려 할 때
-
-## 재개 절차
-
-새 세션에서는 원본 프로젝트를 다시 읽기 전에:
-
-1. `00_state.md` 읽기
-2. "다음 세션에서 읽을 파일" 목록의 파일만 읽기
-3. "다음 작업"부터 이어서 진행
-4. 완료 목록의 산출물은 재생성 금지 (필요 시 파일을 읽어 참조만)
-
-## Todo 관리
-
-- 단계·FLOW-ID 단위로 Todo를 만들고 진행 상태를 `00_state.md`와 동기화한다.
-- Todo 완료 표시는 산출물 파일이 실제로 존재할 때만 한다.
+새 세션 또는 빈 응답 후 재개 시에는 **checkpoint-recovery** 스킬을 먼저
+실행해 마지막 완료 Task와 중단 Task를 파일 기준으로 판정한 뒤 이어간다.

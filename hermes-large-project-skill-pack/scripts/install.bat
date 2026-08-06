@@ -16,7 +16,7 @@ if defined HERMES_HOME (
 set "SCRIPT_DIR=%~dp0"
 set "SRC_DIR=%SCRIPT_DIR%..\skills"
 set "BACKUP_DIR=%SKILLS_DIR%\_backup_%RANDOM%%RANDOM%"
-set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler"
+set "SKILL_LIST=large-project-orchestrator project-indexer communication-discovery communication-tracer architecture-report-assembler phase-validator checkpoint-recovery"
 
 echo [설치] Hermes Large Project Skill Pack
 echo [설치] 대상 폴더: "%SKILLS_DIR%"
@@ -73,7 +73,7 @@ if "%FAIL%"=="1" (
 )
 
 echo.
-echo [완료] 5개 스킬 설치 성공: "%SKILLS_DIR%"
+echo [완료] 7개 스킬 설치 성공: "%SKILLS_DIR%"
 if exist "%BACKUP_DIR%" echo [참고] 이전 버전 백업: "%BACKUP_DIR%"
 endlocal
 exit /b 0
